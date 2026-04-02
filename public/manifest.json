@@ -1,0 +1,28 @@
+{
+  "name": "FocusFlow - TDAH & Dyslexie",
+  "short_name": "FocusFlow",
+  "description": "Application d'aide pour enfants TDAH et dyslexiques",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#4caf50",
+  "background_color": "#f0f8ff",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["education", "kids"]
+}
