@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useMemo, useState } from 'react';
 
 /* ─── Initial State ─── */
 const initialState = {
@@ -44,6 +44,10 @@ const initialState = {
   // last checklist reset date
   lastChecklistDate: null,
 };
+
+const ACCOUNTS_KEY = 'focusflow_accounts_v1';
+const ACTIVE_ACCOUNT_KEY = 'focusflow_active_account_v1';
+const accountStateKey = (accountId) => `focusflow_state_${accountId}`;
 
 /* ─── Action Types ─── */
 export const ACTIONS = {
@@ -207,30 +211,129 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [accounts, setAccounts] = useState([]);
+  const [activeAccountId, setActiveAccountId] = useState(null);
+  const [ready, setReady] = useState(false);
 
-  // Load persisted state
+  const loadAccountState = (accountId) => {
+    try {
+      const raw = localStorage.getItem(accountStateKey(accountId));
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return initialState;
+  };
+
+  const persistAccounts = (nextAccounts) => {
+    setAccounts(nextAccounts);
+    try {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(nextAccounts));
+    } catch {}
+  };
+
+  const createAccount = (label) => {
+    const now = new Date().toISOString();
+    const account = {
+      id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      name: (label || '').trim() || `Profil ${accounts.length + 1}`,
+      createdAt: now,
+      lastUsedAt: now,
+    };
+
+    const nextAccounts = [...accounts, account];
+    persistAccounts(nextAccounts);
+    setActiveAccountId(account.id);
+    try {
+      localStorage.setItem(ACTIVE_ACCOUNT_KEY, account.id);
+      localStorage.setItem(accountStateKey(account.id), JSON.stringify(initialState));
+    } catch {}
+    dispatch({ type: ACTIONS.LOAD_STATE, payload: initialState });
+    return account;
+  };
+
+  const switchAccount = (accountId) => {
+    if (!accountId) {
+      setActiveAccountId(null);
+      try {
+        localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+      } catch {}
+      dispatch({ type: ACTIONS.LOAD_STATE, payload: initialState });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const nextAccounts = accounts.map((a) =>
+      a.id === accountId ? { ...a, lastUsedAt: now } : a
+    );
+    persistAccounts(nextAccounts);
+    setActiveAccountId(accountId);
+    try {
+      localStorage.setItem(ACTIVE_ACCOUNT_KEY, accountId);
+    } catch {}
+    dispatch({ type: ACTIONS.LOAD_STATE, payload: loadAccountState(accountId) });
+  };
+
+  const deleteAccount = (accountId) => {
+    const nextAccounts = accounts.filter((a) => a.id !== accountId);
+    persistAccounts(nextAccounts);
+    try {
+      localStorage.removeItem(accountStateKey(accountId));
+    } catch {}
+
+    if (accountId === activeAccountId) {
+      if (nextAccounts.length) {
+        switchAccount(nextAccounts[0].id);
+      } else {
+        switchAccount(null);
+      }
+    }
+  };
+
+  // Load accounts and active account at startup
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('focusflow_state');
-      if (saved) {
-        dispatch({ type: ACTIONS.LOAD_STATE, payload: JSON.parse(saved) });
+      const savedAccounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
+      const safeAccounts = Array.isArray(savedAccounts) ? savedAccounts : [];
+      setAccounts(safeAccounts);
+
+      const savedActiveId = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+      const hasActive = safeAccounts.some((a) => a.id === savedActiveId);
+
+      if (hasActive) {
+        setActiveAccountId(savedActiveId);
+        dispatch({ type: ACTIONS.LOAD_STATE, payload: loadAccountState(savedActiveId) });
       }
     } catch {}
+    setReady(true);
   }, []);
 
-  // Persist state on every change
+  // Persist active account state on every change
   useEffect(() => {
+    if (!ready || !activeAccountId) return;
     try {
-      localStorage.setItem('focusflow_state', JSON.stringify(state));
+      localStorage.setItem(accountStateKey(activeAccountId), JSON.stringify(state));
     } catch {}
-  }, [state]);
+  }, [state, activeAccountId, ready]);
+
+  // Keep account display name aligned with onboarding child name
+  useEffect(() => {
+    if (!activeAccountId || !state.onboardingComplete || !state.childName?.trim()) return;
+    const childName = state.childName.trim();
+    const current = accounts.find((a) => a.id === activeAccountId);
+    if (!current || current.name === childName) return;
+
+    const nextAccounts = accounts.map((a) =>
+      a.id === activeAccountId ? { ...a, name: childName, lastUsedAt: new Date().toISOString() } : a
+    );
+    persistAccounts(nextAccounts);
+  }, [accounts, activeAccountId, state.childName, state.onboardingComplete]);
 
   // Auto-reset checklist at new day
   useEffect(() => {
+    if (!activeAccountId) return;
     if (state.lastChecklistDate && state.lastChecklistDate !== today()) {
       dispatch({ type: ACTIONS.RESET_CHECKLIST });
     }
-  }, [state.lastChecklistDate]);
+  }, [activeAccountId, state.lastChecklistDate]);
 
   // Computed values
   const focusScore = computeFocusScore(state);
@@ -256,11 +359,34 @@ export function AppProvider({ children }) {
 
   const bestDay = last7Days.reduce((best, d) => d.score > best.score ? d : best, { score: 0, day: '-' });
 
-  return (
-    <AppContext.Provider value={{ state, dispatch, focusScore, todayHistory, last7Days, bestDay }}>
-      {children}
-    </AppContext.Provider>
+  const contextValue = useMemo(
+    () => ({
+      state,
+      dispatch,
+      focusScore,
+      todayHistory,
+      last7Days,
+      bestDay,
+      accounts,
+      activeAccountId,
+      ready,
+      createAccount,
+      switchAccount,
+      deleteAccount,
+    }),
+    [
+      state,
+      focusScore,
+      todayHistory,
+      last7Days,
+      bestDay,
+      accounts,
+      activeAccountId,
+      ready,
+    ]
   );
+
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 }
 
 export function useApp() {

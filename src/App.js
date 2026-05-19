@@ -10,10 +10,27 @@ import Pomodoro      from './screens/Pomodoro';
 import Checklist     from './screens/Checklist';
 import CalmZone      from './screens/CalmZone';
 import ParentDashboard from './screens/ParentDashboard';
+import Accounts from './screens/Accounts';
 import './App.css';
 
 function AppRoutes() {
-  const { state } = useApp();
+  const { state, activeAccountId, ready } = useApp();
+
+  if (!ready) {
+    return (
+      <div className="app-container" style={{ padding: 24 }}>
+        Chargement...
+      </div>
+    );
+  }
+
+  if (!activeAccountId) {
+    return (
+      <div className="app-container">
+        <Accounts />
+      </div>
+    );
+  }
 
   if (!state.onboardingComplete) {
     return (
@@ -34,6 +51,7 @@ function AppRoutes() {
         <Route path="/checklist"    element={<Checklist />} />
         <Route path="/calm"         element={<CalmZone />} />
         <Route path="/parents"      element={<ParentDashboard />} />
+        <Route path="/accounts"     element={<Accounts />} />
         <Route path="*"             element={<Navigate to="/home" replace />} />
       </Routes>
       <Navbar />

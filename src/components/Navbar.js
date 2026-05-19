@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/pomodoro',     icon: '⏱️', label: 'Timer'   },
   { to: '/checklist',    icon: '✅', label: 'Tâches'  },
   { to: '/parents',      icon: '📊', label: 'Parents' },
+  { to: '/accounts',     icon: '👤', label: 'Comptes' },
 ];
 
 export default function Navbar() {
