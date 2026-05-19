@@ -12,11 +12,14 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.0.0",
+    "localtunnel": "^2.0.2",
     "vite": "^4.5.0"
   },
   "scripts": {
     "start": "vite",
     "dev": "vite",
+    "dev:mobile": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "share:mobile": "lt --port 5173",
     "build": "vite build",
     "preview": "vite preview"
   }

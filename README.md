@@ -21,6 +21,29 @@ npm run build
 
 L'application s'ouvre sur `http://localhost:3000`.
 
+## 🌐 Utilisation sur téléphone en données mobiles (4G/5G)
+
+Un téléphone en 4G/5G ne peut pas ouvrir `localhost` directement.  
+Pour tester l'app depuis l'extérieur (sans Wi-Fi local), utilisez un tunnel HTTPS :
+
+```bash
+# 1. Démarrer le serveur Vite accessible réseau local
+npm run dev:mobile
+
+# 2. Dans un autre terminal, publier une URL publique
+npm run share:mobile
+```
+
+Le terminal affiche une URL du type `https://xxxxx.loca.lt`.  
+Ouvrez cette URL sur le téléphone en données mobiles.
+
+Sous Windows, vous pouvez aussi lancer directement `start-mobile.bat`.
+
+Notes importantes :
+- Gardez les deux terminaux ouverts pendant le test.
+- En développement, l'URL de tunnel peut changer à chaque relance.
+- Pour un usage permanent, déployez le build sur Vercel/Netlify/Firebase Hosting.
+
 > **Note :** L'application est conçue pour mobile (max-width 480px). Pour la meilleure expérience, utilisez les outils développeur de Chrome pour simuler un smartphone (F12 → Responsive).
 
 ---
@@ -184,6 +207,8 @@ Couleurs des sons pour la dyslexie :
 
 ```bash
 npm run dev      # Mode développement (localhost:3000)
+npm run dev:mobile # Mode développement accessible réseau local
+npm run share:mobile # URL publique HTTPS pour test 4G/5G
 npm run build    # Build de production (dossier build/)
 npm run preview  # Prévisualiser le build de production
 ```
